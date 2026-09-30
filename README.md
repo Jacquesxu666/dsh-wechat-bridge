@@ -60,6 +60,7 @@ dsh plugin --profile web add https://github.com/Kairos0922/dsh-wechat-bridge.git
 | `/close` | 归档当前会话 |
 | `/yes` `/no` | 审批：同意 / 拒绝最近一次权限请求（只回答你自己的；仅一条待确认时也可回复 1/2） |
 | `/video <路径>` | 把本机视频文件作为微信视频消息发送（仅限工作区 cwd 与媒体目录下的 .mp4 文件，校验扩展名/真实路径/普通文件，≤10MB） |
+| `/file <路径>` | 把本机文档文件作为微信附件发送（pptx/pdf/docx/xlsx/md/txt/csv/zip/图片；限 `fileRoots` 根目录，隐藏目录一律拒绝，≤25MB） |
 | `/export` | 导出当前会话全文为 .md 附件 |
 | `/card` | 把最近一条回复渲染成长图（需 `cardMode: long` + 本机 Chrome） |
 | `/help [命令]` | 查看全部命令或单个命令详情 |
@@ -102,6 +103,7 @@ dsh plugin --profile web add https://github.com/Kairos0922/dsh-wechat-bridge.git
 | `sendBudgetWindowSec` / `sendBudgetMaxPerWindow` | 60 / 4 | 出站滑动窗口预算（每窗口最多条数，超限排队不丢弃） |
 | `sessionWindowSendMax` | 10 | 服务器会话窗口出站配额上限（实测约 10 条/用户入站窗口；最终答案/审批等 must 消息豁免；0=关闭会计） |
 | `inboundDebounceMs` | 2000 | 同一会话快速连续文本合并为一个 agent turn；媒体立即冲刷；0=关闭 |
+| `fileRoots` | 沿用 `videoRoots` 缺省 | `/file` 可读取的根目录白名单（服务端硬限制，隐藏路径段一律拒绝） |
 | `allowGroups` | `[]` | 群聊两级白名单（腾讯暂未向机器人开放群事件，待用） |
 | `botAgent` | 包名/版本 | 上报给微信服务器的 bot_agent（UA 语法自动清洗、256B 上限；仅观测用途，不影响鉴权/路由） |
 
@@ -128,6 +130,7 @@ dsh plugin --profile web add https://github.com/Kairos0922/dsh-wechat-bridge.git
   日志中 context_token 只记尾 12 位，媒体 AES 密钥落盘前脱敏为 `<redacted>`。
 - **`/video` 路径限制**：仅允许工作区（cwd）与媒体目录下的 .mp4 文件，校验扩展名、
   真实路径、普通文件与大小上限（10MB）。
+- **`/file` 路径限制**：仅发送配置根目录内、扩展名在白名单中的普通文件（≤25MB），拒绝隐藏路径段；根目录默认沿用 `videoRoots`，再回退到 cwd 与媒体目录。路径校验与实际读取之间仍存在 TOCTOU 风险：本机其他进程可能替换文件路径；当前面向普通本机威胁模型，后续可进一步强化。
 - **入站媒体下载**：仅接受 CDN 域白名单（`*.cdn.weixin.qq.com`）+ HTTPS + 30s 超时
   + 20MB 上限，不自动跟随未校验重定向。
 - **出站语义 at-least-once**：协议无幂等键，极端重试场景下可能重复投递。
